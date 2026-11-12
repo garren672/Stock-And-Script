@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock &amp; Script: Midnight Market — 3D Block Edition</title>
+  <style>
+    :root {
+      --bg-panel: #161a21;
+      --bg-header: #1f252f;
+      --bg-editor: #101318;
+      --border: #2f3846;
+      --green-btn: #6ca33b;
+      --green-hover: #7ec043;
+      --amber-btn: #d89b2b;
+      --blue-btn: #3b82f6;
+      --text: #eef2f6;
+      --muted: #9aa8b8;
+      --mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--sans);
+      color: var(--text);
+      background: #12161c;
+    }
+
+    /* ROOT NON-OVERLAPPING APP SHELL */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 1. TOP HUD BAR (Never overlaps anything) */
+    .top-hud {
+      height: 50px;
+      flex-shrink: 0;
+      background: #181d25;
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+    }
+
+    .resource-strip {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .res {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 4px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .res-ico {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .res-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .res-lbl {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .top-right-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .ctrl-pill {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 5px;
+      border: 1px solid #3b4656;
+      background: #232a35;
+      color: #f1f5f9;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .ctrl-pill:hover { background: #2c3543; }
+    .ctrl-pill.running { border-color: #84cc16; background: rgba(132, 204, 22, 0.18); color: #bef264; }
+
+    .sq-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 5px;
+      border: 1px solid rgba(0,0,0,0.4);
+      background: var(--green-btn);
+      color: #101c06;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .sq-btn:hover { background: var(--green-hover); }
+
+    /* 2. MAIN WORKSPACE: LEFT CODING DOCK + RIGHT 3D VIEWPORT */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      min-height: 0;
+      overflow: hidden;
+    }
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 350px 1fr;
+      }
+    }
+
+    /* LEFT COLUMN: TUTORIAL + CODE EDITOR (Zero overlap!) */
+    .left-dock {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Top section of Left Dock: Tutorial / Mission Coach */
+    .tutorial-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #19202a;
+      flex-shrink: 0;
+      max-height: 38%;
+      overflow-y: auto;
+    }
+    .tut-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .tut-badge {
+      background: #0284c7;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .level-select {
+      flex: 1;
+      background: #10151c;
+      color: #f8fafc;
+      border: 1px solid #3b4758;
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tut-dialogue {
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.45;
+      margin-bottom: 8px;
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid #38bdf8;
+      padding: 6px 8px;
+      border-radius: 4px;
+    }
+    .tut-dialogue code {
+      font-family: var(--mono);
+      color: #fde047;
+      background: rgba(0,0,0,0.4);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+    .goals-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .goal-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 7px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 4px;
+      color: #cbd5e1;
+    }
+    .goal-item.done {
+      color: #86efac;
+      background: rgba(22, 101, 52, 0.32);
+      border: 1px solid rgba(134, 239, 172, 0.4);
+    }
+
+    /* Middle section of Left Dock: Code Editor & API Tabs */
+    .editor-section {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg-editor);
+    }
+    .editor-toolbar {
+      height: 34px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+    .editor-tabs {
+      display: flex;
+      gap: 4px;
+      height: 100%;
+      align-items: center;
+    }
+    .tab-pill {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #94a3b8;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-pill.active {
+      background: #101318;
+      color: #38bdf8;
+      border-color: #334155;
+    }
+    .editor-actions {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .win-btn {
+      height: 23px;
+      padding: 0 8px;
+      border-radius: 4px;
+      border: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .win-btn.run { background: var(--green-btn); color: #0b1404; }
+    .win-btn.stop { background: #ef4444; color: #fff; }
+    .win-btn.step { background: #3b82f6; color: #fff; }
+    .win-btn.hint { background: #334155; color: #fde047; border: 1px solid #475569; }
+
+    /* Editor Body */
+    .editor-pane {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      min-height: 0;
+       position: relative;
+    }
+    .editor-pane.hidden { display: none; }
+
+    .line-nums {
+      background: #0c0f14;
+      border-right: 1px solid #222934;
+      padding: 10px 4px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 20px;
+      color: #5b6778;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+    }
+    .ln-item { padding-right: 5px; height: 20px; }
+    .ln-item.active-ln {
+      background: rgba(132, 204, 22, 0.35);
+      color: #ecfccb;
+      font-weight: 800;
+    }
+    .code-textarea {
+      width: 100%;
+      height: 100%;
+      background: #101318;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 20px;
+      color: #f8fafc;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+      user-select: text;
+    }
+    .code-textarea:focus {
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    /* API Docs Tab Pane */
+    .api-pane {
+      flex: 1;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.65;
+      color: #cbd5e1;
+      overflow-y: auto;
+      display: none;
+      background: #101318;
+    }
+    .api-pane.active { display: block; }
+    .api-pane code {
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .api-sec {
+      color: #fbbf24;
+      font-weight: 700;
+      margin-top: 10px;
+      margin-bottom: 3px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+    }
+
+    /* Always-visible Quick Command Cheat Bar under editor */
+    .cheat-bar {
+      background: #161b23;
+      border-top: 1px solid var(--border);
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #94a3b8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .cmd-chip {
+      background: #222a36;
+      border: 1px solid #334155;
+      color: #7dd3fc;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 10.5px;
+    }
+    .cmd-chip:hover {
+      background: #2d3848;
+      color: #fff;
+      border-color: #38bdf8;
+    }
+
+    /* Bottom Status Bar of Left Dock */
+    .win-footer {
+      background: #1b212b;
+      border-top: 1px solid var(--border);
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .status-ok { color: #86efac; }
+    .status-warn { color: #fde047; }
+    .status-err { color: #fca5a5; }
+
+    /* RIGHT COLUMN: 3D BIRD'S-EYE SUPERMARKET VIEWPORT */
+    .stage-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, #7894a8 0%, #5b7487 56%, #435766 100%);
+      overflow: hidden;
+    }
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 19, 0.74);
+      display: none;
+      place-items: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: #181e27;
+      border: 1px solid #3b4758;
+      border-radius: 12px;
+      max-width: 620px;
+      width: 100%;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #2b3544;
+    }
+    .upg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .upg-card {
+      background: #202834;
+      border: 1px solid #313d4f;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .upg-card h3 { font-size: 14px; color: #38bdf8; }
+    .upg-card p { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+    .upg-buy {
+      background: var(--green-btn);
+      color: #0d1805;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .upg-buy:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- 1. TOP HUD BAR -->
+    <header class="top-hud">
+      <div class="resource-strip">
+        <div class="res">
+          <div class="res-ico" style="background:#34d399; color:#052e16;">$</div>
+          <span class="res-num" id="hud-cash">$100</span>
+          <span class="res-lbl">Cash</span>
+        </div>
+        <div class="res">
+          <div class="res-ico" style="background:#fbbf24; color:#451a03;">★</div>
+          <span class="res-num" id="hud-stars">0</span>
+          <span class="res-lbl">Stars</span>
+        </div>
+        <div class="res">
+          <div class="res-ico" style="background:#f59e0b; color:#271202;">📦</div>
+          <span class="res-num" id="hud-grabbed">0</span>
+          <span class="res-lbl">Grabbed</span>
+        </div>
+        <div class="res">
+          <div class="res-ico" style="background:#d97706; color:#fff;">🍞</div>
+          <span class="res-num" id="hud-stocked">0</span>
+          <span class="res-lbl">Stocked</span>
+        </div>
+        <div class="res">
+          <div class="res-ico" style="background:#38bdf8; color:#082f49;">🧹</div>
+          <span class="res-num" id="hud-mopped">0</span>
+          <span class="res-lbl">Mopped</span>
+        </div>
+        <div class="res">
+          <div class="res-ico" style="background:#f43f5e; color:#fff;">🗑</div>
+          <span class="res-num" id="hud-binned">0</span>
+          <span class="res-lbl">Binned</span>
+        </div>
+        <div class="res">
+          <div class="res-ico" style="background:#10b981; color:#052e16;">🛒</div>
+          <span class="res-num" id="hud-served">0</span>
+          <span class="res-lbl">Served</span>
+        </div>
+        <div class="res">
+          <div class="res-ico" style="background:#a78bfa; color:#2e1065;">⚡</div>
+          <span class="res-num" id="hud-ticks">0</span>
+          <span class="res-lbl">Ticks</span>
+        </div>
+      </div>
+
+      <div class="top-right-controls">
+        <button class="ctrl-pill" id="btn-run-main" onclick="toggleRun()">▶ Run Code</button>
+        <button class="ctrl-pill" onclick="stepOnce()">⏭ Step</button>
+        <button class="ctrl-pill" onclick="resetShift()">↺ Reset</button>
+        <button class="ctrl-pill" onclick="cycleSpeed()" id="btn-speed">1x</button>
+        <button class="sq-btn" title="Firmware & Store Upgrades (+)" onclick="openModal('upgrades')">+</button>
+        <button class="sq-btn" title="Toggle (x,y) Tile Coordinates (⊞)" onclick="toggleCoords()">⊞</button>
+      </div>
+    </header>
+
+    <!-- 2. NON-OVERLAPPING WORKSPACE -->
+    <div class="workspace">
+      <!-- LEFT DOCK: TUTORIAL + PYTHON EDITOR -->
+      <aside class="left-dock">
+        <div class="tutorial-box">
+          <div class="tut-header">
+            <span class="tut-badge" id="tut-badge">Tutorial 1 of 4</span>
+            <select class="level-select" id="level-picker" onchange="selectLevel(Number(this.value))">
+              <option value="0">Tutorial 1: First Steps &amp; Loading Dock</option>
+              <option value="1">Tutorial 2: Stand in Front of a Shelf</option>
+              <option value="2">Tutorial 3: Automate with while True:</option>
+              <option value="3">Tutorial 4: Sensors &amp; if/else Logic</option>
+              <option value="4">Act I Mission: Midnight Bodega Shift</option>
+              <option value="5">Act II Mission: Freezer &amp; Checkout Rush</option>
+            </select>
+          </div>
+          <div class="tut-dialogue" id="tut-dialogue"></div>
+          <div class="goals-list" id="goals-list"></div>
+        </div>
+
+        <!-- PYTHON EDITOR & COMMANDS TABS -->
+        <div class="editor-section">
+          <div class="editor-toolbar">
+            <div class="editor-tabs">
+              <button class="tab-pill active" id="tab-code-btn" onclick="switchEditorTab('code')">tote_01.py</button>
+              <button class="tab-pill" id="tab-api-btn" onclick="switchEditorTab('api')">Commands Guide</button>
+            </div>
+            <div class="editor-actions">
+              <button class="win-btn run" id="win-run-btn" onclick="toggleRun()">▶ Run</button>
+              <button class="win-btn step" onclick="stepOnce()">Step</button>
+              <button class="win-btn hint" onclick="insertHintCode()" title="Insert working solution into tote_01.py">💡 Fill Hint Code</button>
+            </div>
+          </div>
+
+          <!-- TAB 1: CODE EDITOR -->
+          <div class="editor-pane" id="pane-code">
+            <div class="line-nums" id="ln-bot1"></div>
+            <textarea class="code-textarea" id="code-bot1" spellcheck="false" placeholder="# Click here to type your Python commands..."></textarea>
+          </div>
+
+          <!-- TAB 2: API GUIDE -->
+          <div class="api-pane" id="pane-api">
+            <div style="color:#fde047;margin-bottom:6px;">
+              ⚠ <strong>SOLID 3D BLOCKS:</strong> Bots cannot walk through Shelves, Docks, or Checkouts! Stand on the <strong>glowing yellow pad in front of them</strong> to interact.
+            </div>
+            <div class="api-sec">1. Movement Commands</div>
+            <div><code>move(NORTH)</code> / <code>move(SOUTH)</code> / <code>move(EAST)</code> / <code>move(WEST)</code></div>
+            <div><code>move_to(x, y)</code> — Auto-walks around 3D blocks to tile <code>(x,y)</code></div>
+            <div class="api-sec">2. Front-of-Block Actions</div>
+            <div><code>grab()</code> — Stand on yellow pad in front of <strong>DOCK</strong></div>
+            <div><code>restock()</code> — Stand on yellow pad in front of <strong>SHELF / FREEZER</strong></div>
+            <div><code>bin_item()</code> — Toss spoiled goods while in front of <strong>SHELF</strong></div>
+            <div><code>ring_up()</code> — Serve customer while in front of <strong>CHECKOUT</strong></div>
+            <div><code>mop()</code> — Clean puddle on current tile</div>
+            <div class="api-sec">3. Sensors</div>
+            <div><code>carrying()</code>, <code>is_spill()</code>, <code>get_expiry() == 0</code>, <code>shelf_stock()</code></div>
+          </div>
+
+          <!-- CLICKABLE SNIPPET BAR (Click any chip to insert into editor!) -->
+          <div class="cheat-bar">
+            <span style="color:#cbd5e1;font-weight:700;">Quick Insert:</span>
+            <button class="cmd-chip" onclick="insertSnippet('move(NORTH)\n')">move(NORTH)</button>
+            <button class="cmd-chip" onclick="insertSnippet('move(SOUTH)\n')">move(SOUTH)</button>
+            <button class="cmd-chip" onclick="insertSnippet('move(EAST)\n')">move(EAST)</button>
+            <button class="cmd-chip" onclick="insertSnippet('move(WEST)\n')">move(WEST)</button>
+            <button class="cmd-chip" onclick="insertSnippet('grab()\n')">grab()</button>
+            <button class="cmd-chip" onclick="insertSnippet('restock()\n')">restock()</button>
+            <button class="cmd-chip" onclick="insertSnippet('mop()\n')">mop()</button>
+            <button class="cmd-chip" onclick="insertSnippet('bin_item()\n')">bin_item()</button>
+            <button class="cmd-chip" onclick="insertSnippet('while True:\n  ')">while True:</button>
+          </div>
+
+          <div class="win-footer">
+            <span id="vm-status" class="status-warn">READY · Type code or click Quick Insert chips</span>
+            <span id="bot1-pos">Pos: (1,2) · Hold: 0/1</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT STAGE: 3D BIRD'S-EYE SUPERMARKET VIEWPORT -->
+      <main class="stage-viewport" id="stage-viewport">
+        <canvas id="game-canvas"></canvas>
+      </main>
+    </div>
+  </div>
+
+  <!-- UPGRADE / VICTORY MODAL -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h2 id="modal-title">Modal</h2>
+        <button class="ctrl-pill" onclick="closeModal()">Close ✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TUTORIAL & MISSION DEFINITIONS
+    // =========================================================================
+    const LEVELS = [
+      {
+        id: 0,
+        badge: "Tutorial 1 of 4",
+        title: "Tutorial 1: Step in Front of the Dock",
+        dialogue: `Your bot <code>Tote-01</code> starts at <code>(1, 2)</code>. The 3D <strong>Loading Dock</strong> block is at <code>(1, 0)</code>—shelves &amp; docks are solid 3D blocks, so you must stand on the <strong>glowing yellow pad in front of it</strong> at <code>(1, 1)</code>!<br>👉 Type <code>move(NORTH)</code> and <code>grab()</code> in <code>tote_01.py</code> below (or click the Quick Insert buttons), then click <strong>▶ Run</strong>!`,
+        starter: `# Tutorial 1: Step NORTH to (1,1) in front of the Dock,
+# then call grab() to pick up a crate:
+
+`,
+        hint: `move(NORTH)\ngrab()`,
+        gridSize: 5,
+        botStart: [1, 2],
+        maxCarry: 1,
+        requireCode: ["move", "grab"],
+        goals: { grabbed: 1 },
+        blocks: [
+          { x: 1, y: 0, type: "DOCK", label: "DOCK", front: [0, 1] },
+          { x: 3, y: 2, type: "SHELF_BREAD", label: "BREAD", stock: 2, maxStock: 5, front: [-1, 0] }
+        ],
+        spills: []
+      },
+      {
+        id: 1,
+        badge: "Tutorial 2 of 4",
+        title: "Tutorial 2: Stand in Front of the Bread Shelf",
+        dialogue: `The 3D <strong>Bread Shelf</strong> block is at <code>(3, 2)</code>, and its yellow front action pad is at <code>(2, 2)</code>.<br>👉 Starting at <code>(1, 2)</code>: move <code>NORTH</code> to <code>(1, 1)</code> and <code>grab()</code>. Then move <code>SOUTH</code> to <code>(1, 2)</code>, move <code>EAST</code> to <code>(2, 2)</code> (standing in front of the Bread Shelf), and call <code>restock()</code>!`,
+        starter: `# Tutorial 2: Grab at Dock pad (1,1), then walk to
+# Bread Shelf pad (2,2) and call restock():
+
+`,
+        hint: `move(NORTH)\ngrab()\nmove(SOUTH)\nmove(EAST)\nrestock()`,
+        gridSize: 5,
+        botStart: [1, 2],
+        maxCarry: 1,
+        requireCode: ["move", "grab", "restock"],
+        goals: { grabbed: 1, restocked: 1 },
+        blocks: [
+          { x: 1, y: 0, type: "DOCK", label: "DOCK", front: [0, 1] },
+          { x: 3, y: 2, type: "SHELF_BREAD", label: "BREAD", stock: 2, maxStock: 5, front: [-1, 0] }
+        ],
+        spills: []
+      },
+      {
+        id: 2,
+        badge: "Tutorial 3 of 4",
+        title: "Tutorial 3: Automate with while True:",
+        dialogue: `Now let's automate! The Bread Shelf needs <strong>3 restocks</strong>. Use a <code>while True:</code> loop (indent commands inside with 2 spaces) and <code>move_to(x, y)</code> to walk between Dock pad <code>(1, 1)</code> and Shelf pad <code>(2, 2)</code>!`,
+        starter: `# Tutorial 3: Write a while True: loop!
+# Indent lines inside the loop with 2 spaces:
+
+`,
+        hint: `while True:\n  move_to(1, 1)\n  grab()\n  move_to(2, 2)\n  restock()`,
+        gridSize: 5,
+        botStart: [1, 2],
+        maxCarry: 1,
+        requireCode: ["while", "grab", "restock"],
+        goals: { restocked: 3 },
+        blocks: [
+          { x: 1, y: 0, type: "DOCK", label: "DOCK", front: [0, 1] },
+          { x: 3, y: 2, type: "SHELF_BREAD", label: "BREAD", stock: 1, maxStock: 5, front: [-1, 0] }
+        ],
+        spills: []
+      },
+      {
+        id: 3,
+        badge: "Tutorial 4 of 4",
+        title: "Tutorial 4: Mop Spills & Bin Spoiled Milk",
+        dialogue: `Inspector Vance is auditing! Mop the spill at <code>(2, 1)</code> with <code>mop()</code>, then stand at <code>(2, 3)</code> in front of the spoiled <strong>Milk Shelf</strong> to call <code>bin_item()</code> and <code>restock()</code>!`,
+        starter: `# Tutorial 4: Grab a crate at (1,1), mop the spill at (2,1),
+# then stand at (2,3) to bin_item() and restock()!
+
+`,
+        hint: `move_to(1, 1)\ngrab()\nmove_to(2, 1)\nif is_spill():\n  mop()\nmove_to(2, 3)\nif get_expiry() == 0:\n  bin_item()\nrestock()`,
+        gridSize: 5,
+        botStart: [1, 2],
+        maxCarry: 2,
+        requireCode: ["mop", "bin_item", "restock"],
+        goals: { mopped: 1, binned: 1, restocked: 1 },
+        blocks: [
+          { x: 1, y: 0, type: "DOCK", label: "DOCK", front: [0, 1] },
+          { x: 3, y: 1, type: "SHELF_BREAD", label: "BREAD", stock: 4, maxStock: 5, front: [-1, 0] },
+          { x: 3, y: 3, type: "SHELF_MILK", label: "MILK", stock: 2, maxStock: 5, expired: true, front: [-1, 0] }
+        ],
+        spills: [[2, 1]]
+      },
+      {
+        id: 4,
+        badge: "Act I · Shift",
+        title: "Act I Mission: Midnight Bodega Shift",
+        dialogue: `Run the full 6×6 bodega! Grab at Dock pad <code>(1, 1)</code>, service Shelf pads <code>(3, 1)</code>, <code>(3, 2)</code>, <code>(3, 3)</code>, and ring up customers at Checkout pad <code>(2, 4)</code>!`,
+        starter: `# Act I Full Shift:
+# Dock pad=(1,1) | Shelf pads=(3,1), (3,2), (3,3) | Checkout=(2,4)
+
+`,
+        hint: `while True:\n  move_to(1, 1)\n  grab()\n  for y in range(1, 4):\n    move_to(3, y)\n    if is_spill():\n      mop()\n    if get_expiry() == 0:\n      bin_item()\n    if shelf_stock() < 5:\n      restock()\n  move_to(2, 4)\n  ring_up()`,
+        gridSize: 6,
+        botStart: [1, 2],
+        maxCarry: 3,
+        requireCode: ["while"],
+        goals: { restocked: 4, binned: 1, served: 2 },
+        blocks: [
+          { x: 1, y: 0, type: "DOCK", label: "DOCK", front: [0, 1] },
+          { x: 4, y: 1, type: "SHELF_BREAD", label: "BREAD", stock: 2, maxStock: 5, front: [-1, 0] },
+          { x: 4, y: 2, type: "SHELF_MILK", label: "MILK", stock: 2, maxStock: 5, expired: true, front: [-1, 0] },
+          { x: 4, y: 3, type: "SHELF_PRODUCE", label: "PRODUCE", stock: 1, maxStock: 5, front: [-1, 0] },
+          { x: 2, y: 5, type: "CHECKOUT", label: "PAY", queue: 2, front: [0, -1] }
+        ],
+        spills: [[3, 2]]
+      },
+      {
+        id: 5,
+        badge: "Act II · Rush",
+        title: "Act II Mission: Walk-In Freezer & Checkout Rush",
+        dialogue: `Keep our <strong>Walk-In Freezer</strong> at <code>(5, 1)</code> (front pad <code>(4, 1)</code>), aisles, and both Checkout registers (pads <code>(2, 4)</code> and <code>(4, 4)</code>) running!`,
+        starter: `# Act II: Manage the 6x6 Store & Freezer!
+# Dock pad: (1,1) | Shelf pads: (1,2), (1,3), (4,1), (4,2)
+# Checkout pads: (2,4) and (4,4)
+
+`,
+        hint: `while True:\n  move_to(1, 1)\n  grab()\n  move_to(1, 2)\n  restock()\n  move_to(1, 3)\n  if get_expiry() == 0:\n    bin_item()\n  restock()\n  move_to(4, 1)\n  restock()\n  move_to(2, 4)\n  ring_up()\n  move_to(4, 4)\n  ring_up()`,
+        gridSize: 6,
+        botStart: [1, 1],
+        maxCarry: 3,
+        requireCode: ["while"],
+        goals: { restocked: 5, served: 4, cash: 320 },
+        blocks: [
+          { x: 1, y: 0, type: "DOCK", label: "DOCK", front: [0, 1] },
+          { x: 0, y: 2, type: "SHELF_BREAD", label: "BREAD", stock: 2, maxStock: 5, front: [1, 0] },
+          { x: 0, y: 3, type: "SHELF_MILK", label: "MILK", stock: 2, maxStock: 5, expired: true, front: [1, 0] },
+          { x: 5, y: 1, type: "FREEZER", label: "FREEZER", stock: 1, maxStock: 5, front: [-1, 0] },
+          { x: 5, y: 2, type: "SHELF_PRODUCE", label: "PRODUCE", stock: 2, maxStock: 5, front: [-1, 0] },
+          { x: 2, y: 5, type: "CHECKOUT", label: "LANE 1", queue: 2, front: [0, -1] },
+          { x: 4, y: 5, type: "CHECKOUT", label: "LANE 2", queue: 2, front: [0, -1] }
+        ],
+        spills: [[2, 2]]
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & 3D BLOCK GRID
+    // =========================================================================
+    let currentLevelIdx = 0;
+    let gridSize = 5;
+    let grid = [];
+    let showCoords = true;
+    let running = false;
+    let speedMult = 1;
+    let tickTimer = null;
+
+    const stats = {
+      cash: 100,
+      stars: 0,
+      grabbed: 0,
+      restocked: 0,
+      mopped: 0,
+      binned: 0,
+      served: 0,
+      ticks: 0,
+      levelWon: false
+    };
+
+    const upgrades = {
+      carryCap: { level: 0, max: 3, cost: 60, name: "Expanded Cargo Tray", desc: "Increases Tote-01 crate capacity by +2 per trip." },
+      clockSpeed: { level: 0, max: 3, cost: 80, name: "Turbo Clock Firmware", desc: "Executes Python bot commands 35% faster." },
+      priceTags: { level: 0, max: 3, cost: 100, name: "Digital Price Tags", desc: "Earn +$15 extra Cash on every restock and checkout." }
+    };
+
+    const bot = {
+      x: 1, y: 2,
+      drawX: 1, drawY: 2,
+      facing: [0, -1],
+      armExtend: 0,
+      carrying: 0,
+      maxCarry: 1,
+      trail: []
+    };
+
+    const popups = [];
+    function addPopup(x, y, text, color = "#86efac") {
+      popups.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function buildLevelGrid(lvl) {
+      gridSize = lvl.gridSize;
+      grid = [];
+      for (let y = 0; y < gridSize; y++) {
+        const row = [];
+        for (let x = 0; x < gridSize; x++) {
+          row.push({
+            x, y,
+            type: "AISLE",
+            solid: false,
+            label: "",
+            stock: 0,
+            maxStock: 5,
+            expired: false,
+            queue: 0,
+            spill: false,
+            front: [0, 1],
+            isActionPadFor: null
+          });
+        }
+        grid.push(row);
+      }
+
+      lvl.blocks.forEach(b => {
+        const cell = grid[b.y][b.x];
+        cell.type = b.type;
+        cell.solid = true;
+        cell.label = b.label || b.type;
+        cell.stock = b.stock ?? 3;
+        cell.maxStock = b.maxStock ?? 5;
+        cell.expired = Boolean(b.expired);
+        cell.queue = b.queue ?? 0;
+        cell.front = b.front || [0, 1];
+
+        const px = b.x + cell.front[0];
+        const py = b.y + cell.front[1];
+        if (px >= 0 && px < gridSize && py >= 0 && py < gridSize) {
+          grid[py][px].isActionPadFor = cell;
+        }
+      });
+
+      (lvl.spills || []).forEach(([sx, sy]) => {
+        if (grid[sy] && grid[sy][sx]) grid[sy][sx].spill = true;
+      });
+    }
+
+    function getFrontBlock() {
+      const tile = grid[bot.y][bot.x];
+      if (tile && tile.isActionPadFor) return tile.isActionPadFor;
+      const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+      for (const [dx, dy] of dirs) {
+        const nx = bot.x + dx, ny = bot.y + dy;
+        if (nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize) {
+          const nb = grid[ny][nx];
+          if (nb.solid && (nx + nb.front[0] === bot.x) && (ny + nb.front[1] === bot.y)) {
+            return nb;
+          }
+        }
+      }
+      return null;
+    }
+
+    function findNextStepTowards(tx, ty) {
+      if (bot.x === tx && bot.y === ty) return null;
+      const visited = Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
+      const queue = [{ x: bot.x, y: bot.y, firstDir: null }];
+      visited[bot.y][bot.x] = true;
+      const dirs = [
+        { name: 'NORTH', dx: 0, dy: -1 },
+        { name: 'SOUTH', dx: 0, dy: 1 },
+        { name: 'EAST',  dx: 1, dy: 0 },
+        { name: 'WEST',  dx: -1, dy: 0 }
+      ];
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        if (cur.x === tx && cur.y === ty) return cur.firstDir;
+        for (const d of dirs) {
+          const nx = cur.x + d.dx, ny = cur.y + d.dy;
+          if (nx >= 0 && nx < gridSize && ny >= 0 && ny < gridSize && !visited[ny][nx] && !grid[ny][nx].solid) {
+            visited[ny][nx] = true;
+            queue.push({ x: nx, y: ny, firstDir: cur.firstDir || d.name });
+          }
+        }
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 3. PYTHON-LIKE INTERPRETER
+    // =========================================================================
+    let vmFuncs = {};
+    let vmVars = {};
+    let vmGenerator = null;
+    let activeLineNo = 1;
+
+    function compilePythonScript(src) {
+      const rawLines = src.split('\n');
+      const lines = [];
+      rawLines.forEach((raw, idx) => {
+        const stripped = raw.replace(/#.*$/, '').trimRight();
+        if (!stripped.trim()) return;
+        const indent = stripped.match(/^\s*/)[0].length;
+        lines.push({ lineNo: idx + 1, indent, text: stripped.trim() });
+      });
+
+      function parseBlock(startIdx, minIndent) {
+        const block = [];
+        let i = startIdx;
+        while (i < lines.length) {
+          const cur = lines[i];
+          if (cur.indent < minIndent) break;
+
+          if (cur.text.startsWith('while ')) {
+            const cond = cur.text.slice(6, -1).trim();
+            const sub = parseBlock(i + 1, cur.indent + 1);
+            block.push({ type: 'WHILE', cond, body: sub.block, lineNo: cur.lineNo });
+            i = sub.nextIdx;
+          } else if (cur.text.startsWith('for ')) {
+            const m = cur.text.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+range\((.+)\):$/);
+            const varName = m ? m[1] : 'i';
+            const rangeArgs = m ? m[2] : '5';
+            const sub = parseBlock(i + 1, cur.indent + 1);
+            block.push({ type: 'FOR', varName, rangeArgs, body: sub.block, lineNo: cur.lineNo });
+            i = sub.nextIdx;
+          } else if (cur.text.startsWith('def ')) {
+            const m = cur.text.match(/^def\s+([a-zA-Z_]\w*)\((.*)\):$/);
+            const fnName = m ? m[1] : 'fn';
+            const sub = parseBlock(i + 1, cur.indent + 1);
+            vmFuncs[fnName] = sub.block;
+            i = sub.nextIdx;
+          } else if (cur.text.startsWith('if ')) {
+            const branches = [];
+            const cond = cur.text.slice(3, -1).trim();
+            const sub = parseBlock(i + 1, cur.indent + 1);
+            branches.push({ cond, body: sub.block, lineNo: cur.lineNo });
+            i = sub.nextIdx;
+
+            while (i < lines.length && lines[i].indent === cur.indent) {
+              if (lines[i].text.startsWith('elif ')) {
+                const eCond = lines[i].text.slice(5, -1).trim();
+                const eSub = parseBlock(i + 1, cur.indent + 1);
+                branches.push({ cond: eCond, body: eSub.block, lineNo: lines[i].lineNo });
+                i = eSub.nextIdx;
+              } else if (lines[i].text.startsWith('else:')) {
+                const elSub = parseBlock(i + 1, cur.indent + 1);
+                branches.push({ cond: 'True', body: elSub.block, lineNo: lines[i].lineNo });
+                i = elSub.nextIdx;
+                break;
+              } else break;
+            }
+            block.push({ type: 'IF', branches, lineNo: cur.lineNo });
+          } else {
+            block.push({ type: 'STMT', text: cur.text, lineNo: cur.lineNo });
+            i++;
+          }
+        }
+        return { block, nextIdx: i };
+      }
+
+      vmFuncs = {};
+      return parseBlock(0, 0).block;
+    }
+
+    function evalExpr(expr) {
+      const e = expr.trim();
+      if (e === 'True') return true;
+      if (e === 'False') return false;
+      const frontBlock = getFrontBlock();
+      const ctx = {
+        NORTH: 'NORTH', SOUTH: 'SOUTH', EAST: 'EAST', WEST: 'WEST',
+        True: true, False: false,
+        get_x: () => bot.x,
+        get_y: () => bot.y,
+        store_size: () => gridSize,
+        carrying: () => bot.carrying,
+        max_carry: () => bot.maxCarry,
+        is_spill: () => grid[bot.y][bot.x].spill,
+        get_expiry: () => (frontBlock && frontBlock.expired) ? 0 : 3,
+        shelf_stock: () => frontBlock ? frontBlock.stock : 5,
+        queue_len: () => (frontBlock && frontBlock.type === 'CHECKOUT') ? frontBlock.queue : 0,
+        ...vmVars
+      };
+      const jsExpr = e.replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\b/g, '!');
+      try {
+        const fn = new Function(...Object.keys(ctx), `return (${jsExpr});`);
+        return fn(...Object.values(ctx));
+      } catch {
+        return false;
+      }
+    }
+
+    function* execBlock(block, depth = 0) {
+      if (depth > 25) return;
+      for (const node of block) {
+        if (node.type === 'WHILE') {
+          let safety = 0;
+          while (evalExpr(node.cond)) {
+            const t0 = stats.ticks;
+            yield* execBlock(node.body, depth + 1);
+            if (stats.ticks === t0) yield { lineNo: node.lineNo };
+            if (++safety > 1500) break;
+          }
+        } else if (node.type === 'FOR') {
+          const parts = node.rangeArgs.split(',').map(s => Number(evalExpr(s)));
+          const start = parts.length > 1 ? parts[0] : 0;
+          const end = parts.length > 1 ? parts[1] : parts[0];
+          for (let v = start; v < end; v++) {
+            vmVars[node.varName] = v;
+            yield* execBlock(node.body, depth + 1);
+          }
+        } else if (node.type === 'IF') {
+          for (const br of node.branches) {
+            if (evalExpr(br.cond)) {
+              yield* execBlock(br.body, depth + 1);
+              break;
+            }
+          }
+        } else if (node.type === 'STMT') {
+          yield* execStmt(node.text, node.lineNo);
+        }
+      }
+    }
+
+    function setVmFooter(msg, cls = "status-ok") {
+      const el = document.getElementById('vm-status');
+      el.textContent = msg;
+      el.className = cls;
+    }
+
+    function* execStmt(stmt, lineNo) {
+      if (stmt.includes('=') && !stmt.includes('==')) {
+        const [lhs, rhs] = stmt.split('=').map(s => s.trim());
+        vmVars[lhs] = evalExpr(rhs);
+        return;
+      }
+      const fnMatch = stmt.match(/^([a-zA-Z_]\w*)\((.*)\)$/);
+      if (!fnMatch) return;
+      const fnName = fnMatch[1];
+      const argStr = fnMatch[2].trim();
+
+      if (vmFuncs[fnName]) {
+        yield* execBlock(vmFuncs[fnName], 1);
+        return;
+      }
+
+      if (fnName === 'move') {
+        const dir = evalExpr(argStr);
+        stepBotMove(dir);
+        yield { lineNo };
+      } else if (fnName === 'move_to') {
+        const parts = argStr.split(',').map(s => Number(evalExpr(s)));
+        const tx = parts[0], ty = parts[1];
+        if (tx < 0 || tx >= gridSize || ty < 0 || ty >= gridSize || grid[ty][tx].solid) {
+          setVmFooter(`Blocked: (${tx},${ty}) is a solid 3D block! Stand on its yellow pad.`, "status-err");
+          addPopup(bot.x, bot.y, "Solid 3D Block!", "#fca5a5");
+          stats.ticks++;
+          yield { lineNo };
+          return;
+        }
+        let guard = 0;
+        while ((bot.x !== tx || bot.y !== ty) && guard++ < 40) {
+          const nextDir = findNextStepTowards(tx, ty);
+          if (!nextDir) break;
+          stepBotMove(nextDir);
+          yield { lineNo };
+        }
+      } else if (fnName === 'grab') {
+        const front = getFrontBlock();
+        if (front && front.type === 'DOCK') {
+          bot.facing = [-front.front[0], -front.front[1]];
+          bot.armExtend = 1.0;
+          bot.carrying = bot.maxCarry;
+          stats.grabbed++;
+          setVmFooter(`grab() -> Picked up crate in front of DOCK!`, "status-ok");
+          addPopup(bot.x, bot.y, `Grabbed Crate!`, "#fde047");
+        } else {
+          setVmFooter(`grab() failed: Stand on the yellow pad IN FRONT OF the DOCK!`, "status-err");
+          addPopup(bot.x, bot.y, `Stand in front of Dock!`, "#fca5a5");
+        }
+        stats.ticks++;
+        yield { lineNo };
+      } else if (fnName === 'restock') {
+        const front = getFrontBlock();
+        if (front && (front.type.startsWith('SHELF') || front.type === 'FREEZER')) {
+          bot.facing = [-front.front[0], -front.front[1]];
+          bot.armExtend = 1.0;
+          if (front.expired) {
+            setVmFooter(`Shelf has SPOILED goods! Call bin_item() before restock().`, "status-warn");
+            addPopup(bot.x, bot.y, `Bin spoiled first!`, "#fde047");
+          } else if (bot.carrying <= 0) {
+            setVmFooter(`restock() failed: Carrying 0 crates! Grab at Dock first.`, "status-warn");
+            addPopup(bot.x, bot.y, `No crate held!`, "#fde047");
+          } else if (front.stock < front.maxStock) {
+            front.stock = Math.min(front.maxStock, front.stock + 2);
+            bot.carrying--;
+            const earn = 25 + upgrades.priceTags.level * 15;
+            stats.cash += earn;
+            stats.restocked++;
+            setVmFooter(`restock() -> Stocked ${front.label} (+$${earn})!`, "status-ok");
+            addPopup(front.x, front.y, `+$${earn} Stocked!`, "#86efac");
+          }
+        } else {
+          setVmFooter(`restock() failed: Stand on the yellow pad IN FRONT OF a Shelf!`, "status-err");
+          addPopup(bot.x, bot.y, `Stand in front of Shelf!`, "#fca5a5");
+        }
+        stats.ticks++;
+        yield { lineNo };
+      } else if (fnName === 'bin_item') {
+        const front = getFrontBlock();
+        if (front && front.expired) {
+          bot.facing = [-front.front[0], -front.front[1]];
+          bot.armExtend = 1.0;
+          front.expired = false;
+          stats.binned++;
+          stats.cash += 20;
+          setVmFooter(`bin_item() -> Removed spoiled items from ${front.label}!`, "status-ok");
+          addPopup(front.x, front.y, `Spoiled Binned +$20`, "#fb7185");
+        } else {
+          setVmFooter(`bin_item(): Stand in front of a Shelf with SPOILED goods!`, "status-warn");
+        }
+        stats.ticks++;
+        yield { lineNo };
+      } else if (fnName === 'mop') {
+        const cell = grid[bot.y][bot.x];
+        if (cell.spill) {
+          bot.armExtend = 1.0;
+          cell.spill = false;
+          stats.mopped++;
+          stats.cash += 15;
+          setVmFooter(`mop() -> Cleaned floor puddle!`, "status-ok");
+          addPopup(bot.x, bot.y, `Mopped +$15!`, "#38bdf8");
+        } else {
+          setVmFooter(`mop(): No spill on tile (${bot.x},${bot.y}).`, "status-warn");
+        }
+        stats.ticks++;
+        yield { lineNo };
+      } else if (fnName === 'ring_up') {
+        const front = getFrontBlock();
+        if (front && front.type === 'CHECKOUT') {
+          bot.facing = [-front.front[0], -front.front[1]];
+          bot.armExtend = 1.0;
+          if (front.queue > 0) {
+            front.queue--;
+            const earn = 35 + upgrades.priceTags.level * 15;
+            stats.cash += earn;
+            stats.served++;
+            stats.stars++;
+            setVmFooter(`ring_up() -> Customer checked out (+$${earn})!`, "status-ok");
+            addPopup(front.x, front.y, `+$${earn} Served!`, "#34d399");
+          }
+        } else {
+          setVmFooter(`ring_up() failed: Stand on the pad IN FRONT OF Checkout!`, "status-err");
+          addPopup(bot.x, bot.y, `Stand in front of Checkout!`, "#fca5a5");
+        }
+        stats.ticks++;
+        yield { lineNo };
+      }
+    }
+
+    function stepBotMove(dir) {
+      const map = { NORTH: [0, -1], SOUTH: [0, 1], EAST: [1, 0], WEST: [-1, 0] };
+      const delta = map[dir];
+      if (!delta) return;
+      bot.facing = delta;
+      const nx = bot.x + delta[0];
+      const ny = bot.y + delta[1];
+      stats.ticks++;
+
+      if (nx < 0 || nx >= gridSize || ny < 0 || ny >= gridSize) {
+        setVmFooter(`move(${dir}) blocked by store boundary!`, "status-warn");
+        addPopup(bot.x, bot.y, "Edge of Store!", "#fde047");
+        return;
+      }
+      if (grid[ny][nx].solid) {
+        setVmFooter(`Blocked by 3D ${grid[ny][nx].label} at (${nx},${ny})! Stand in front of it.`, "status-err");
+        addPopup(nx, ny, `Solid 3D Block!`, "#fca5a5");
+        return;
+      }
+
+      bot.trail.push({ x: bot.x, y: bot.y, life: 1.0 });
+      if (bot.trail.length > 14) bot.trail.shift();
+      bot.x = nx;
+      bot.y = ny;
+
+      const front = getFrontBlock();
+      if (front) {
+        bot.facing = [-front.front[0], -front.front[1]];
+        setVmFooter(`In front of ${front.label} at (${bot.x},${bot.y}) — ready to act!`, "status-ok");
+      } else {
+        setVmFooter(`Moved ${dir} to (${bot.x},${bot.y}).`, "status-ok");
+      }
+    }
+
+    // =========================================================================
+    // 4. 3D BLOCK MODEL RENDERER (FITS RIGHT STAGE VIEWPORT CLEANLY)
+    // =========================================================================
+    const stageEl = document.getElementById('stage-viewport');
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const rect = stageEl.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    setTimeout(resizeCanvas, 20);
+
+    function drawBlock3D(gx, gy, gw, gd, z0, z1, topCol, frontCol, sideCol, strokeCol = "rgba(0,0,0,0.32)") {
+      const sx0 = gx + z0 * 0.12;
+      const sy0 = gy - z0;
+      const sx1 = gx + z1 * 0.12;
+      const sy1 = gy - z1;
+
+      ctx.fillStyle = frontCol;
+      ctx.beginPath();
+      ctx.moveTo(sx1, sy1 + gd);
+      ctx.lineTo(sx1 + gw, sy1 + gd);
+      ctx.lineTo(sx0 + gw, sy0 + gd);
+      ctx.lineTo(sx0, sy0 + gd);
+      ctx.closePath();
+      ctx.fill();
+      if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
+
+      ctx.fillStyle = sideCol;
+      ctx.beginPath();
+      ctx.moveTo(sx1 + gw, sy1);
+      ctx.lineTo(sx1 + gw, sy1 + gd);
+      ctx.lineTo(sx0 + gw, sy0 + gd);
+      ctx.lineTo(sx0 + gw, sy0);
+      ctx.closePath();
+      ctx.fill();
+      if (strokeCol) ctx.stroke();
+
+      ctx.fillStyle = topCol;
+      ctx.beginPath();
+      ctx.rect(sx1, sy1, gw, gd);
+      ctx.fill();
+      if (strokeCol) ctx.stroke();
+    }
+
+    function drawScene() {
+      const rect = stageEl.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      if (canvas.width !== Math.round(W * window.devicePixelRatio)) resizeCanvas();
+      ctx.clearRect(0, 0, W, H);
+
+      bot.drawX += (bot.x - bot.drawX) * 0.25;
+      bot.drawY += (bot.y - bot.drawY) * 0.25;
+      bot.armExtend *= 0.86;
+
+      const boardW = Math.min(W * 0.84, H * 0.78, 520);
+      const boardH = boardW * 0.84;
+      const tileW = boardW / gridSize;
+      const tileH = boardH / gridSize;
+      const startX = (W - boardW) / 2;
+      const startY = (H - boardH) / 2 + 18;
+
+      // 1. Floating Island Drop Shadow
+      ctx.fillStyle = "rgba(10, 18, 26, 0.52)";
+      ctx.beginPath();
+      ctx.roundRect(startX - 18, startY + 24, boardW + 36, boardH + 34, 12);
+      ctx.fill();
+
+      // 2. 3D Wooden Platform Slab Base
+      drawBlock3D(startX - 10, startY - 8, boardW + 20, boardH + 16, -22, 0, "#5e432e", "#3d2a1d", "#2c1e14");
+
+      // 3. Floor Tiles & Glowing Yellow Action Pads
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
+          const cell = grid[y][x];
+          const tx = startX + x * tileW;
+          const ty = startY + y * tileH;
+
+          const isEven = (x + y) % 2 === 0;
+          ctx.fillStyle = cell.solid ? "#473425" : (isEven ? "#b58357" : "#a17248");
+          ctx.fillRect(tx + 1.5, ty + 1.5, tileW - 3, tileH - 3);
+
+          if (cell.isActionPadFor) {
+            const target = cell.isActionPadFor;
+            const pulse = 0.55 + 0.25 * Math.sin(performance.now() * 0.005);
+            ctx.fillStyle = `rgba(250, 204, 21, ${pulse * 0.38})`;
+            ctx.fillRect(tx + 5, ty + 5, tileW - 10, tileH - 10);
+            ctx.strokeStyle = `rgba(253, 224, 71, ${pulse})`;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(tx + 5, ty + 5, tileW - 10, tileH - 10);
+
+            const cx = tx + tileW / 2;
+            const cy = ty + tileH / 2;
+            const dx = -target.front[0];
+            const dy = -target.front[1];
+            ctx.fillStyle = "#fef08a";
+            ctx.beginPath();
+            ctx.arc(cx + dx * (tileW * 0.22), cy + dy * (tileH * 0.22), 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (cell.spill) {
+            ctx.fillStyle = "rgba(56, 189, 248, 0.78)";
+            ctx.beginPath();
+            ctx.ellipse(tx + tileW * 0.5, ty + tileH * 0.55, tileW * 0.34, tileH * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            drawBlock3D(tx + tileW * 0.42, ty + tileH * 0.42, tileW * 0.16, tileH * 0.16, 0, 14, "#fde047", "#eab308", "#ca8a04");
+          }
+
+          if (showCoords) {
+            ctx.fillStyle = cell.isActionPadFor ? "#fef08a" : "rgba(255,255,255,0.75)";
+            ctx.font = "bold 9.5px monospace";
+            ctx.fillText(`(${x},${y})`, tx + 5, ty + tileH - 5);
+          }
+        }
+      }
+
+      // 4. Bot Trail
+      bot.trail.forEach(pt => {
+        pt.life *= 0.95;
+        const cx = startX + (pt.x + 0.5) * tileW;
+        const cy = startY + (pt.y + 0.5) * tileH;
+        ctx.fillStyle = `rgba(250, 204, 21, ${(pt.life * 0.42).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, tileW * 0.15 * pt.life, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 5. Depth-Sorted 3D Block Models
+      const renderables = [];
+      for (let y = 0; y < gridSize; y++) {
+        for (let x = 0; x < gridSize; x++) {
+          if (grid[y][x].solid) {
+            renderables.push({ kind: "BLOCK", ySort: y + 0.5, cell: grid[y][x] });
+          }
+        }
+      }
+      renderables.push({ kind: "BOT", ySort: bot.drawY + 0.55 });
+      renderables.sort((a, b) => a.ySort - b.ySort);
+
+      for (const item of renderables) {
+        if (item.kind === "BLOCK") {
+          drawSolidBlockModel(item.cell, startX, startY, tileW, tileH);
+        } else {
+          drawRobot3DBlockModel(startX, startY, tileW, tileH);
+        }
+      }
+
+      // 6. Floating Popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i];
+        p.life -= 0.02;
+        if (p.life <= 0) { popups.splice(i, 1); continue; }
+        const px = startX + (p.x + 0.5) * tileW;
+        const py = startY + (p.y + 0.2) * tileH - 35 - (1 - p.life) * 26;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(p.text, px, py);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(drawScene);
+    }
+
+    function drawSolidBlockModel(cell, startX, startY, tileW, tileH) {
+      const tx = startX + cell.x * tileW;
+      const ty = startY + cell.y * tileH;
+      const pad = 5;
+      const bw = tileW - pad * 2;
+      const bd = tileH - pad * 2;
+
+      ctx.fillStyle = "rgba(0,0,0,0.38)";
+      ctx.fillRect(tx + 2, ty + 4, tileW - 4, tileH - 4);
+
+      if (cell.type === "DOCK") {
+        drawBlock3D(tx + pad, ty + pad, bw, bd, 0, 8, "#a16207", "#78350f", "#451a03");
+        drawBlock3D(tx + pad + 5, ty + pad + 5, bw * 0.42, bd * 0.45, 8, 24, "#fbbf24", "#d97706", "#b45309");
+        drawBlock3D(tx + pad + bw * 0.48, ty + pad + 6, bw * 0.42, bd * 0.45, 8, 20, "#fcd34d", "#d97706", "#92400e");
+        drawBlock3D(tx + pad + 8, ty + pad + bd * 0.48, bw * 0.5, bd * 0.42, 8, 28, "#f59e0b", "#b45309", "#78350f");
+        drawBlockLabel(tx + tileW / 2, ty - 24, "LOADING DOCK", "#fde047");
+      } else if (cell.type.startsWith("SHELF")) {
+        drawBlock3D(tx + pad, ty + pad, bw, bd, 0, 32, "#78553a", "#5c3f28", "#3f2a1a");
+        drawBlock3D(tx + pad - 2, ty + pad + 2, bw + 4, bd - 2, 10, 13, "#9c704c", "#6e4d32", "#4d3522");
+        drawBlock3D(tx + pad - 2, ty + pad + 2, bw + 4, bd - 2, 21, 24, "#9c704c", "#6e4d32", "#4d3522");
+
+        const cols = cell.expired
+          ? ["#c084fc", "#9333ea", "#6b21a8"]
+          : (cell.type === "SHELF_BREAD" ? ["#fbbf24", "#d97706", "#92400e"]
+            : cell.type === "SHELF_MILK" ? ["#f8fafc", "#cbd5e1", "#94a3b8"]
+            : ["#a3e635", "#65a30d", "#3f6212"]);
+
+        for (let i = 0; i < cell.stock; i++) {
+          const colIdx = i % 3;
+          const tierZ = i < 3 ? 13 : 24;
+          const ix = tx + pad + 4 + colIdx * ((bw - 10) / 3);
+          const iy = ty + pad + 5;
+          drawBlock3D(ix, iy, (bw - 16) / 3, bd * 0.55, tierZ, tierZ + 8, cols[0], cols[1], cols[2]);
+        }
+
+        const tag = cell.expired ? `${cell.label} (SPOILED!)` : `${cell.label} [${cell.stock}/${cell.maxStock}]`;
+        drawBlockLabel(tx + tileW / 2, ty - 34, tag, cell.expired ? "#fca5a5" : "#f8fafc");
+      } else if (cell.type === "FREEZER") {
+        drawBlock3D(tx + pad, ty + pad, bw, bd, 0, 36, "#67e8f9", "#06b6d4", "#0e7490");
+        drawBlock3D(tx + pad + 5, ty + pad + 5, bw - 10, bd - 10, 36, 40, "#cffafe", "#22d3ee", "#0891b2");
+        drawBlockLabel(tx + tileW / 2, ty - 38, `FREEZER [${cell.stock}/${cell.maxStock}]`, "#a5f3fc");
+      } else if (cell.type === "CHECKOUT") {
+        drawBlock3D(tx + pad, ty + pad, bw, bd, 0, 18, "#34d399", "#059669", "#065f46");
+        drawBlock3D(tx + pad + 4, ty + pad + 4, bw * 0.55, bd - 8, 18, 20, "#334155", "#1e293b", "#0f172a");
+        drawBlock3D(tx + pad + bw * 0.64, ty + pad + 6, bw * 0.28, bd * 0.5, 18, 28, "#f8fafc", "#cbd5e1", "#64748b");
+        drawBlockLabel(tx + tileW / 2, ty - 26, `${cell.label} (Q:${cell.queue})`, "#6ee7b7");
+      }
+    }
+
+    function drawBlockLabel(cx, cy, text, color) {
+      ctx.font = "bold 9.5px monospace";
+      const w = ctx.measureText(text).width + 10;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, cy - 11, w, 15, 4);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.fillText(text, cx, cy);
+      ctx.textAlign = "left";
+    }
+
+    function drawRobot3DBlockModel(startX, startY, tileW, tileH) {
+      const cx = startX + (bot.drawX + 0.5) * tileW;
+      const cy = startY + (bot.drawY + 0.5) * tileH;
+      const rw = tileW * 0.52;
+      const rd = tileH * 0.52;
+      const rx = cx - rw / 2;
+      const ry = cy - rd / 2;
+
+      const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, tileW * 0.55);
+      grad.addColorStop(0, "rgba(56, 189, 248, 0.45)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, tileW * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawBlock3D(rx + 2, ry + 2, rw - 4, rd - 4, 0, 6, "#334155", "#1e293b", "#0f172a");
+      drawBlock3D(rx, ry, rw, rd, 6, 22, "#f8fafc", "#cbd5e1", "#94a3b8");
+      drawBlock3D(rx + rw * 0.12, ry + rd * 0.12, rw * 0.76, rd * 0.76, 22, 31, "#38bdf8", "#0284c7", "#0369a1");
+
+      const reach = (4 + bot.armExtend * 12);
+      const ax = cx + bot.facing[0] * reach - 5;
+      const ay = cy + bot.facing[1] * reach - 5;
+      drawBlock3D(ax, ay, 10, 10, 12, 18, "#fbbf24", "#d97706", "#92400e");
+
+      if (bot.carrying > 0) {
+        drawBlock3D(rx + rw * 0.18, ry + rd * 0.18, rw * 0.64, rd * 0.64, 31, 41, "#fcd34d", "#f59e0b", "#b45309");
+      }
+
+      drawBlockLabel(cx, cy - 46, `Tote-01 [${bot.carrying}/${bot.maxCarry}]`, "#38bdf8");
+    }
+
+    // =========================================================================
+    // 5. UI CONTROLS, QUICK INSERT CHIPS & TABS
+    // =========================================================================
+    const codeArea = document.getElementById('code-bot1');
+    codeArea.addEventListener('input', () => {
+      vmGenerator = null;
+      renderLineNumbers();
+    });
+
+    function switchEditorTab(tab) {
+      const isCode = tab === 'code';
+      document.getElementById('tab-code-btn').classList.toggle('active', isCode);
+      document.getElementById('tab-api-btn').classList.toggle('active', !isCode);
+      document.getElementById('pane-code').classList.toggle('hidden', !isCode);
+      document.getElementById('pane-api').classList.toggle('active', !isCode);
+      if (isCode) codeArea.focus();
+    }
+
+    function insertSnippet(snippet) {
+      switchEditorTab('code');
+      const start = codeArea.selectionStart ?? codeArea.value.length;
+      const end = codeArea.selectionEnd ?? codeArea.value.length;
+      const before = codeArea.value.slice(0, start);
+      const after = codeArea.value.slice(end);
+      codeArea.value = before + snippet + after;
+      const nextPos = start + snippet.length;
+      codeArea.focus();
+      codeArea.setSelectionRange(nextPos, nextPos);
+      vmGenerator = null;
+      renderLineNumbers();
+    }
+
+    function renderLineNumbers() {
+      const lines = Math.max(1, codeArea.value.split('\n').length);
+      const box = document.getElementById('ln-bot1');
+      let html = '';
+      for (let i = 1; i <= lines; i++) {
+        const cls = (running && i === activeLineNo) ? 'ln-item active-ln' : 'ln-item';
+        html += `<div class="${cls}">${i}</div>`;
+      }
+      box.innerHTML = html;
+    }
+
+    function selectLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[idx];
+      document.getElementById('level-picker').value = String(idx);
+      document.getElementById('tut-badge').textContent = lvl.badge;
+      document.getElementById('tut-dialogue').innerHTML = lvl.dialogue;
+      codeArea.value = lvl.starter;
+      resetShift();
+      codeArea.focus();
+    }
+
+    function insertHintCode() {
+      switchEditorTab('code');
+      const lvl = LEVELS[currentLevelIdx];
+      codeArea.value = lvl.starter + lvl.hint + "\n";
+      vmGenerator = null;
+      renderLineNumbers();
+      setVmFooter("Hint code filled! Click ▶ Run to execute it.", "status-ok");
+    }
+
+    function resetShift() {
+      if (running) toggleRun();
+      const lvl = LEVELS[currentLevelIdx];
+      stats.grabbed = 0;
+      stats.restocked = 0;
+      stats.mopped = 0;
+      stats.binned = 0;
+      stats.served = 0;
+      stats.ticks = 0;
+      stats.levelWon = false;
+
+      bot.x = lvl.botStart[0];
+      bot.y = lvl.botStart[1];
+      bot.drawX = bot.x;
+      bot.drawY = bot.y;
+      bot.facing = [0, -1];
+      bot.carrying = 0;
+      bot.maxCarry = lvl.maxCarry + upgrades.carryCap.level * 2;
+      bot.trail = [];
+
+      vmGenerator = null;
+      activeLineNo = 1;
+      buildLevelGrid(lvl);
+      updateHudAndGoals();
+      renderLineNumbers();
+      setVmFooter("READY · Type code or click Quick Insert chips", "status-warn");
+    }
+
+    function checkCodeRequirements(lvl) {
+      const src = codeArea.value.replace(/#.*$/gm, '');
+      for (const kw of (lvl.requireCode || [])) {
+        if (!src.includes(kw)) {
+          return `Make sure your code uses '${kw}'!`;
+        }
+      }
+      return null;
+    }
+
+    function stepVmTick() {
+      const lvl = LEVELS[currentLevelIdx];
+      if (!vmGenerator) {
+        const missing = checkCodeRequirements(lvl);
+        if (missing) {
+          setVmFooter(missing, "status-err");
+          if (running) toggleRun();
+          return;
+        }
+        try {
+          const ast = compilePythonScript(codeArea.value);
+          if (ast.length === 0) {
+            setVmFooter("Editor is empty! Type Python commands first.", "status-err");
+            if (running) toggleRun();
+            return;
+          }
+          vmVars = {};
+          vmGenerator = execBlock(ast, 0);
+        } catch (e) {
+          setVmFooter("Syntax error: " + e.message, "status-err");
+          if (running) toggleRun();
+          return;
+        }
+      }
+
+      const res = vmGenerator.next();
+      if (res.value && res.value.lineNo) {
+        activeLineNo = res.value.lineNo;
+      }
+      updateHudAndGoals();
+      renderLineNumbers();
+
+      if (res.done && !stats.levelWon) {
+        vmGenerator = null;
+        if (running) toggleRun();
+        setVmFooter("Script finished. Add more steps or a while True: loop if goals remain!", "status-warn");
+      }
+    }
+
+    function updateHudAndGoals() {
+      document.getElementById('hud-cash').textContent = '$' + stats.cash;
+      document.getElementById('hud-stars').textContent = stats.stars;
+      document.getElementById('hud-grabbed').textContent = stats.grabbed;
+      document.getElementById('hud-stocked').textContent = stats.restocked;
+      document.getElementById('hud-mopped').textContent = stats.mopped;
+      document.getElementById('hud-binned').textContent = stats.binned;
+      document.getElementById('hud-served').textContent = stats.served;
+      document.getElementById('hud-ticks').textContent = stats.ticks;
+      document.getElementById('bot1-pos').textContent = `Pos: (${bot.x},${bot.y}) · Hold: ${bot.carrying}/${bot.maxCarry}`;
+
+      const lvl = LEVELS[currentLevelIdx];
+      const box = document.getElementById('goals-list');
+      const labels = {
+        grabbed: "Stand at Dock pad & grab()",
+        restocked: "Stand at Shelf pad & restock()",
+        mopped: "Clean spill with mop()",
+        binned: "Bin spoiled item with bin_item()",
+        served: "Checkout customer with ring_up()",
+        cash: "Reach Store Cash ($)"
+      };
+
+      let allDone = true;
+      let html = '';
+      for (const [k, target] of Object.entries(lvl.goals)) {
+        const cur = stats[k] || 0;
+        const done = cur >= target;
+        if (!done) allDone = false;
+        html += `<div class="goal-item ${done ? 'done' : ''}">
+          <span>${done ? '✔' : '○'} ${labels[k] || k}</span>
+          <span>${cur}/${target}</span>
+        </div>`;
+      }
+      box.innerHTML = html;
+
+      if (allDone && !stats.levelWon) {
+        stats.levelWon = true;
+        stats.stars += 3;
+        if (running) toggleRun();
+        openVictoryModal();
+      }
+    }
+
+    function restartTimer() {
+      if (tickTimer) clearInterval(tickTimer);
+      if (!running) return;
+      const baseMs = Math.max(90, 380 - upgrades.clockSpeed.level * 75);
+      tickTimer = setInterval(stepVmTick, Math.max(50, Math.floor(baseMs / speedMult)));
+    }
+
+    function toggleRun() {
+      running = !running;
+      const btnTop = document.getElementById('btn-run-main');
+      const btnWin = document.getElementById('win-run-btn');
+      if (running) {
+        vmGenerator = null;
+        btnTop.textContent = "⏸ Pause";
+        btnTop.classList.add('running');
+        btnWin.textContent = "⏸ Pause";
+        btnWin.className = "win-btn stop";
+        stepVmTick();
+        if (running) restartTimer();
+      } else {
+        btnTop.textContent = "▶ Run Code";
+        btnTop.classList.remove('running');
+        btnWin.textContent = "▶ Run";
+        btnWin.className = "win-btn run";
+        if (tickTimer) clearInterval(tickTimer);
+      }
+      renderLineNumbers();
+    }
+
+    function stepOnce() {
+      if (running) toggleRun();
+      stepVmTick();
+    }
+
+    function cycleSpeed() {
+      speedMult = speedMult === 1 ? 2 : (speedMult === 2 ? 4 : 1);
+      document.getElementById('btn-speed').textContent = `${speedMult}x`;
+      if (running) restartTimer();
+    }
+
+    function toggleCoords() {
+      showCoords = !showCoords;
+    }
+
+    function openModal(kind) {
+      const titleEl = document.getElementById('modal-title');
+      const bodyEl = document.getElementById('modal-body');
+      if (kind === 'upgrades') {
+        titleEl.textContent = `Firmware & Store Upgrades (Cash: $${stats.cash})`;
+        let html = '<div class="upg-grid">';
+        for (const [key, u] of Object.entries(upgrades)) {
+          const maxed = u.level >= u.max;
+          const canBuy = !maxed && stats.cash >= u.cost;
+          html += `<div class="upg-card">
+            <div>
+              <h3>${u.name} (Lv ${u.level}/${u.max})</h3>
+              <p>${u.desc}</p>
+            </div>
+            <button class="upg-buy" ${canBuy ? '' : 'disabled'} onclick="buyUpgrade('${key}')">
+              ${maxed ? 'MAXED OUT' : `Buy ($${u.cost})`}
+            </button>
+          </div>`;
+        }
+        html += '</div>';
+        bodyEl.innerHTML = html;
+      }
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function buyUpgrade(key) {
+      const u = upgrades[key];
+      if (!u || u.level >= u.max || stats.cash < u.cost) return;
+      stats.cash -= u.cost;
+      u.level++;
+      u.cost = Math.round(u.cost * 1.6);
+      bot.maxCarry = LEVELS[currentLevelIdx].maxCarry + upgrades.carryCap.level * 2;
+      updateHudAndGoals();
+      openModal('upgrades');
+    }
+
+    function openVictoryModal() {
+      const nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+      document.getElementById('modal-title').textContent = "★ Lesson / Shift Complete!";
+      document.getElementById('modal-body').innerHTML = `
+        <p style="font-size:14px;color:#86efac;margin-bottom:14px;">
+          Your Python code solved <strong>${LEVELS[currentLevelIdx].title}</strong> in <strong>${stats.ticks} ticks</strong> (+3 ★ Stars)!
+        </p>
+        <div style="display:flex;gap:10px;">
+          <button class="upg-buy" onclick="closeModal(); selectLevel(${nextIdx});">▶ Continue to ${LEVELS[nextIdx].title}</button>
+          <button class="ctrl-pill" onclick="closeModal()">Stay Here</button>
+        </div>`;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+    }
+
+    selectLevel(0);
+    requestAnimationFrame(drawScene);
+  </script>
+</body>
+</html>
